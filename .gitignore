@@ -1,0 +1,40 @@
+# --- Secrets (this repository is PUBLIC) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# --- Claude Code: personal settings only ---
+.claude/settings.local.json
+
+# --- PHP / Laravel (merged with the starter kit's .gitignore in M0 Phase C) ---
+/vendor
+/storage/*.key
+/storage/pail
+/public/hot
+/public/storage
+/public/build
+/bootstrap/ssr
+.phpunit.result.cache
+.phpunit.cache
+/coverage
+
+# --- Node / frontend ---
+/node_modules
+# Wayfinder output is generated inside the app container, never committed
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder
+
+# --- Local Caddy CA export for phone testing (see docs/development/docker.md) ---
+/docker/caddy/export
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+/.idea
+/.vscode/*
+!/.vscode/extensions.json
+*.swp
