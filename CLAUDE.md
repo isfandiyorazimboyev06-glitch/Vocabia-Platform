@@ -109,6 +109,7 @@ adding code.
 - Analytics (M6): `GET /studio/quizzes/{quiz}/stats` (creator, `manage`; drafts 404)
   reads `quiz_runs` / `run_answers` through `Analytics/Support/QuizStats`. Counted runs:
   finished, not test runs, not the creator's own.
+- New features beyond the PRD get an approved spec in `docs/features/<feature>.md`.
 - **Public routes bind quizzes by ULID**: `{quiz:ulid}` (PRD §10), with a test that the
   numeric id returns 404. Unlisted quizzes are protected only by their unguessable link.
   Only creator-only `/studio` routes use the numeric `{quiz}`.
@@ -133,6 +134,8 @@ make artisan cmd="..."     # also: make composer cmd="...", make npm cmd="..."
 
 - Run Composer, npm and Artisan only inside the container (through `make`).
 - `make db-reset` is destructive. Agents must never run it.
+- Production (one server, Docker Compose): `compose.prod.yaml`, `docker/prod/`, `make prod-*`;
+  see [`docs/development/deployment.md`](docs/development/deployment.md).
 - `make check` = `composer check`. CI (`.github/workflows/ci.yml`) runs the same.
 
 ## Claude Code setup (M0 Phase D)

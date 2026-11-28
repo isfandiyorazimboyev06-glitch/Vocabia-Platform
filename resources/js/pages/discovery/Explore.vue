@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import SignInWithGoogleButton from '@/components/identity/SignInWithGoogleButton.vue';
 import QuizCard from '@/components/discovery/QuizCard.vue';
 import Pagination from '@/components/Pagination.vue';
 import { home } from '@/routes';
@@ -19,6 +21,9 @@ const props = defineProps<{
     pagination: PaginationData;
     filters: ExploreFilters;
 }>();
+
+const page = usePage();
+const isGuest = computed(() => page.props.auth.user === null);
 
 const sorts: { value: ExploreSort; label: string }[] = [
     { value: 'popular', label: 'Popular' },
@@ -63,6 +68,25 @@ function apply(changes: Partial<ExploreFilters>): void {
 <template>
     <Head title="Explore" />
     <div class="mx-auto max-w-6xl space-y-5">
+        <!-- Guests: what Vocabia is (ux-improvements #7). -->
+        <section
+            v-if="isGuest && !filters.q"
+            class="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-muted/30 p-4"
+            data-test="welcome"
+        >
+            <div class="space-y-1">
+                <p class="font-semibold">
+                    Learn words by playing quick quizzes.
+                </p>
+                <p class="text-sm text-muted-foreground">
+                    Pick a quiz, beat the timer and don’t miss a single answer.
+                    Play as a guest, or sign in to track your progress, vote and
+                    create your own quizzes.
+                </p>
+            </div>
+            <SignInWithGoogleButton />
+        </section>
+
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-bold">Explore</h1>

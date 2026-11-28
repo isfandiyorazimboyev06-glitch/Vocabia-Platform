@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import Heading from '@/components/Heading.vue';
 import PublishDialog from '@/components/quizzes/PublishDialog.vue';
 import QuizEditor from '@/components/quizzes/QuizEditor.vue';
@@ -14,15 +15,10 @@ import type { QuizDraft } from '@/types';
 const props = defineProps<{ quiz: QuizDraft }>();
 
 const editor = ref<{ isDirty: boolean } | null>(null);
+const confirmingDelete = ref(false);
 
 function deleteDraft(): void {
-    if (
-        window.confirm(
-            `Delete the draft “${props.quiz.title}”? This can’t be undone.`,
-        )
-    ) {
-        router.delete(destroy(props.quiz.id).url);
-    }
+    router.delete(destroy(props.quiz.id).url);
 }
 </script>
 
@@ -53,12 +49,20 @@ function deleteDraft(): void {
                     size="sm"
                     variant="ghost"
                     class="text-red-600 dark:text-red-500"
-                    @click="deleteDraft"
+                    @click="confirmingDelete = true"
                 >
                     Delete draft
                 </Button>
             </div>
         </div>
+        <ConfirmDialog
+            v-model:open="confirmingDelete"
+            :title="`Delete “${quiz.title}”?`"
+            description="The draft, its questions and your test plays are deleted. This can’t be undone."
+            confirm-label="Delete draft"
+            destructive
+            @confirm="deleteDraft"
+        />
         <QuizEditor ref="editor" :quiz="quiz" />
     </div>
 </template>

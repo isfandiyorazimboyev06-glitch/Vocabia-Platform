@@ -153,7 +153,7 @@ it('gives each guest on the same IP their own run-start limit', function () {
 // Owner decision M3a #3: a client that never sends the cookie gets a new guest token, and
 // so a new per-token bucket, on every request. A per-IP limit backs that up.
 it('limits guest run starts per IP even when the guest token keeps changing', function () {
-    expect(config('gameplay.guest_run_starts_per_minute_per_ip'))->toBe(120);
+    expect(config('gameplay.guest_run_starts_per_minute_per_ip'))->toBe(600);
     config(['gameplay.guest_run_starts_per_minute_per_ip' => 3]);
     $quiz = casualQuiz();
 

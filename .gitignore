@@ -39,6 +39,9 @@ yarn-error.log
 # --- Local Caddy CA export for phone testing (see docs/development/docker.md) ---
 /docker/caddy/export
 
+# --- Production database dumps (make prod-backup) ---
+/backups
+
 # --- OS / editors ---
 .DS_Store
 Thumbs.db

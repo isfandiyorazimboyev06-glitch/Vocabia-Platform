@@ -2,9 +2,13 @@
 
 use App\Modules\Quizzes\Actions\AdjustUpvotes;
 use App\Modules\Quizzes\Actions\DeleteDraft;
+use App\Modules\Quizzes\Actions\PublishQuiz;
 use App\Modules\Quizzes\Actions\RecordCountedRun;
+use App\Modules\Quizzes\Actions\UnpublishQuiz;
 use App\Modules\Quizzes\Enums\QuizStatus;
+use App\Modules\Quizzes\Exceptions\QuizChanged;
 use App\Modules\Quizzes\Models\Quiz;
+use Illuminate\Support\Facades\Route;
 
 // Actions must decide on the row as it is now, not on a model loaded earlier (e.g. a
 // second browser tab).
@@ -30,3 +34,29 @@ it('keeps the row’s updated_at when counters change, whatever the model holds'
     'counted run' => [fn (Quiz $quiz) => app(RecordCountedRun::class)->handle($quiz, 3, false)],
     'upvote' => [fn (Quiz $quiz) => app(AdjustUpvotes::class)->handle($quiz, 1)],
 ]);
+
+// Two tabs: the second action finds the quiz changed and is refused with QuizChanged
+// (a message, not a 500).
+it('refuses publish or unpublish when another tab already did it', function () {
+    $published = Quiz::factory()->published()->create();
+    expect(fn () => app(PublishQuiz::class)->handle($published, true))->toThrow(QuizChanged::class);
+
+    $stale = Quiz::factory()->published()->create(); // the tab still thinks it's published
+    Quiz::query()->whereKey($stale->id)->update(['status' => QuizStatus::Unpublished]);
+    expect(fn () => app(UnpublishQuiz::class)->handle($stale))->toThrow(QuizChanged::class);
+});
+
+it('renders a stale-tab refusal as a message on the previous page', function () {
+    $draft = Quiz::factory()->withQuestions()->create();
+    $this->actingAs($draft->creator);
+    Quiz::query()->whereKey($draft->id)->update(['status' => QuizStatus::Published, 'published_at' => now()]);
+
+    // Simulate the stale delete reaching the Action (the policy would refuse first today).
+    Route::middleware('web')->delete('/_test/stale/{id}', fn (int $id) => app(DeleteDraft::class)->handle(Quiz::query()->findOrFail($id)->forceFill(['status' => QuizStatus::Draft])));
+
+    $this->from('/studio')->delete("/_test/stale/{$draft->id}")
+        ->assertStatus(303)
+        ->assertRedirect('/studio')
+        ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'This quiz was published in another tab, so it can no longer be deleted.']);
+    expect(Quiz::query()->whereKey($draft->id)->exists())->toBeTrue();
+});

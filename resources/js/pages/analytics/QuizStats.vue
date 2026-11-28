@@ -91,27 +91,31 @@ const playersHref = (page: number) =>
         </div>
 
         <!-- Totals -->
-        <div class="grid gap-4 sm:grid-cols-3" data-test="totals">
-            <Card>
-                <CardContent>
-                    <p class="text-sm text-muted-foreground">Runs</p>
-                    <p class="text-2xl font-bold tabular-nums">
+        <div class="grid grid-cols-3 gap-2 sm:gap-4" data-test="totals">
+            <Card class="py-3 sm:py-6">
+                <CardContent class="px-3 sm:px-6">
+                    <p class="text-xs text-muted-foreground sm:text-sm">Runs</p>
+                    <p class="text-xl font-bold tabular-nums sm:text-2xl">
                         {{ totals.runs }}
                     </p>
                 </CardContent>
             </Card>
-            <Card>
-                <CardContent>
-                    <p class="text-sm text-muted-foreground">Unique players</p>
-                    <p class="text-2xl font-bold tabular-nums">
+            <Card class="py-3 sm:py-6">
+                <CardContent class="px-3 sm:px-6">
+                    <p class="text-xs text-muted-foreground sm:text-sm">
+                        Unique players
+                    </p>
+                    <p class="text-xl font-bold tabular-nums sm:text-2xl">
                         {{ totals.unique_players }}
                     </p>
                 </CardContent>
             </Card>
-            <Card>
-                <CardContent>
-                    <p class="text-sm text-muted-foreground">Pass rate</p>
-                    <p class="text-2xl font-bold tabular-nums">
+            <Card class="py-3 sm:py-6">
+                <CardContent class="px-3 sm:px-6">
+                    <p class="text-xs text-muted-foreground sm:text-sm">
+                        Pass rate
+                    </p>
+                    <p class="text-xl font-bold tabular-nums sm:text-2xl">
                         {{ percent(totals.pass_rate) }}
                     </p>
                 </CardContent>

@@ -21,6 +21,11 @@ final class RunNotPlayable extends ConflictHttpException
         return new self('This answer is for a question other than the current one.');
     }
 
+    public static function busy(): self
+    {
+        return new self('Another start of this quiz is still in progress. Try again.');
+    }
+
     public static function wrongMode(): self
     {
         return new self('This endpoint is for the other game mode.');

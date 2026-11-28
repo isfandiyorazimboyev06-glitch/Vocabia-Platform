@@ -16,7 +16,8 @@ require_laravel = test -f artisan || { echo "No Laravel app yet (artisan missing
 
 .DEFAULT_GOAL := help
 .PHONY: help setup build up down restart ps logs shell dev assets phone ca-export \
-        artisan composer npm migrate db-reset test test-pgsql check hooks-test
+        artisan composer npm migrate db-reset test test-pgsql check hooks-test \
+        prod-build prod-up prod-migrate prod-down prod-logs prod-ps prod-backup
 
 help: ## List available targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -117,3 +118,30 @@ check: ## Quality gate: Wayfinder, Pint, Larastan, vp check, vue-tsc, Pest (= co
 
 hooks-test: ## Test the Claude Code guard hooks (.claude/hooks; needs bash + jq on the host)
 	@bash .claude/hooks/tests/run.sh
+
+# --- Production (on the server; docs/development/deployment.md) ------------------------
+
+PROD := docker compose -f compose.prod.yaml
+
+prod-build: ## Production: build the app and web images
+	$(PROD) build
+
+prod-up: ## Production: start or update the stack (after prod-build)
+	$(PROD) up -d
+
+prod-migrate: ## Production: run database migrations
+	$(PROD) exec app php artisan migrate --force
+
+prod-down: ## Production: stop the stack (data volumes are kept)
+	$(PROD) down
+
+prod-logs: ## Production: follow the logs
+	$(PROD) logs -f --tail=100
+
+prod-ps: ## Production: show service status
+	$(PROD) ps
+
+prod-backup: ## Production: dump the database to backups/vocabia-<date>.sql.gz
+	@mkdir -p backups
+	$(PROD) exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' | gzip > backups/vocabia-$$(date +%Y%m%d-%H%M%S).sql.gz
+	@ls -lh backups | tail -1

@@ -1,0 +1,21 @@
+# Keep secrets, local state and dev-only files out of production images.
+.git
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/hot
+public/storage
+public/build
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/*
+bootstrap/cache/*.php
+tests
+.claude
+.github
+docker/caddy/export
+*.log

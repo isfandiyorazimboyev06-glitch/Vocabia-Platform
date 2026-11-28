@@ -37,6 +37,10 @@ it('re-checks answers on the server and rejects tampered ones', function () {
     $response->assertJsonPath('result.status', 'failed')
         ->assertJsonPath('result.failure_reason', 'wrong_answer')
         ->assertJsonPath('result.reached', 2);
+    // PRD §6: the correct answer is never revealed, also not in a failed casual result.
+    expect($response->json('result'))->toHaveKeys(['status', 'failure_reason', 'reached', 'total', 'attempt', 'best'])
+        ->and(array_keys($response->json('result')))->toHaveCount(6)
+        ->and($response->getContent())->not->toContain('correct_option');
 });
 
 it('trusts reported timeout and focus-lost reasons', function (string $reason) {

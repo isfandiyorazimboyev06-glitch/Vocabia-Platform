@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
+import PublishChecklist from '@/components/quizzes/PublishChecklist.vue';
 import QuestionFields from '@/components/quizzes/QuestionFields.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -158,6 +159,12 @@ defineExpose({ isDirty: computed(() => form.isDirty) });
                 Add question
             </Button>
         </section>
+
+        <PublishChecklist
+            :mode="form.mode"
+            :seconds="form.seconds_per_question"
+            :questions="form.questions"
+        />
 
         <div class="flex items-center gap-3">
             <Button type="submit" :disabled="form.processing"

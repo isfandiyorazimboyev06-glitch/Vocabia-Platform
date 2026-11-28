@@ -104,7 +104,9 @@ final class AnswerStrictQuestion
             }
 
             $run->current_index += 1;
-            $run->current_issued_at = $receivedAt;
+            // The next question's clock starts now, as it is issued: time spent waiting
+            // for the lock or processing this answer isn't charged to the player.
+            $run->current_issued_at = now();
             $run->save();
 
             $next = Question::query()->findOrFail($run->question_order[$run->current_index]);

@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Actions;
 use App\Modules\Identity\Exceptions\GoogleSignInFailed;
 use App\Modules\Identity\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Laravel\Socialite\Contracts\User as GoogleUser;
 
 /**
@@ -46,7 +47,9 @@ final class SignInWithGoogle
         $user = new User(['name' => $name, 'email' => $email, 'avatar_url' => $avatar]);
 
         try {
-            $user->forceFill(['google_id' => $googleId])->save();
+            // Its own (nested = savepoint) transaction: on PostgreSQL a failed INSERT
+            // would otherwise abort a surrounding transaction and the lookup below.
+            DB::transaction(fn () => $user->forceFill(['google_id' => $googleId])->save());
         } catch (UniqueConstraintViolationException) {
             // Two first sign-ins raced. If the other one created this Google account,
             // use it; otherwise the email belongs to a different Google account.

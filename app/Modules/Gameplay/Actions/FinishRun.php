@@ -49,12 +49,16 @@ final class FinishRun
         $user = $run->user;
         $passed = $status === RunStatus::Passed;
 
+        $stat = $user === null
+            ? null
+            : $this->recordRunResult->handle($user, $quiz, $run->reached, $passed, $finishedAt);
+
+        // Last, so the quiz row (shared by every player of this quiz) is locked by the
+        // counter UPDATE only for the end of the transaction.
         if (! PlayAccess::isCreator($quiz, $user)) {
             $this->recordCountedRun->handle($quiz, $run->reached, $passed);
         }
 
-        return $user === null
-            ? null
-            : $this->recordRunResult->handle($user, $quiz, $run->reached, $passed, $finishedAt);
+        return $stat;
     }
 }

@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
  * instant; PRD §6 start step 2 means exactly one run may remain in progress.
  */
 it('leaves exactly one run in progress when a player starts several at once', function () {
+    // The per-player start lock must be shared between processes, as in dev and
+    // production (database cache store, Q11), not the tests' in-memory store.
+    config(['cache.default' => 'database']);
     $quiz = Quiz::factory()->published()->create(['seconds_per_question' => 10]);
     $player = User::factory()->create();
     $processes = 5;

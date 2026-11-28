@@ -24,16 +24,27 @@ const user = computed(() => page.props.auth.user);
             <Link :href="home()" class="flex shrink-0 items-center">
                 <AppLogo />
             </Link>
-            <SearchBox />
+            <SearchBox class="hidden sm:block" />
 
             <div class="ml-auto flex items-center gap-2">
                 <AppearanceToggle />
-                <Button :as-child="true" variant="ghost" size="sm">
+                <!-- From sm up; on phones it's in the avatar menu (signed in) and the
+                     row must leave room for "Sign in with Google" (guests). -->
+                <Button
+                    :as-child="true"
+                    variant="ghost"
+                    size="sm"
+                    class="hidden sm:inline-flex"
+                >
                     <Link :href="studioIndex()">Creator Studio</Link>
                 </Button>
                 <UserMenu v-if="user" :user="user" />
                 <SignInWithGoogleButton v-else />
             </div>
+        </div>
+        <!-- Phones: search gets its own full-width row (ux-improvements #3). -->
+        <div class="px-4 pb-3 sm:hidden">
+            <SearchBox full />
         </div>
     </header>
 </template>

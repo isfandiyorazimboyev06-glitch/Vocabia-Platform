@@ -1,0 +1,43 @@
+# Production settings (docs/development/deployment.md). On the server, copy this file to
+# `.env` in the project folder and fill in every <...> value. Never commit the real file.
+
+APP_NAME=Vocabia
+APP_ENV=production
+APP_DEBUG=false
+# Generate with: docker compose -f compose.prod.yaml run --rm --no-deps --entrypoint php app artisan key:generate --show
+APP_KEY=<base64:... from the command above>
+APP_URL=https://<your-domain>
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+
+# Caddy: your domain (DNS A/AAAA record → this server). HTTPS is automatic.
+APP_DOMAIN=<your-domain>
+
+# Logs go to Docker (docker compose -f compose.prod.yaml logs app).
+LOG_CHANNEL=stderr
+LOG_LEVEL=warning
+
+# PostgreSQL (the `db` service; not reachable from outside the server).
+DB_CONNECTION=pgsql
+DB_DATABASE=vocabia
+DB_USERNAME=vocabia
+# A long random password, e.g. from: openssl rand -base64 32
+DB_PASSWORD=<long random password>
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+SESSION_ENCRYPT=false
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=database
+QUEUE_CONNECTION=sync
+
+# Google sign-in: in Google Cloud Console add the redirect URI
+# https://<your-domain>/auth/google/callback to the OAuth client.
+GOOGLE_CLIENT_ID=<client id>
+GOOGLE_CLIENT_SECRET=<client secret>
+GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"
+
+VITE_APP_NAME="${APP_NAME}"
+
+# PHP workers: about (RAM for PHP) / 60 MB. 24 suits a 4 GB server.
+FPM_MAX_CHILDREN=24

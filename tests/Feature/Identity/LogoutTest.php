@@ -14,7 +14,9 @@ it('signs the user out', function () {
 it('only accepts POST for logout', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->get('/logout')->assertMethodNotAllowed();
+    // A GET never signs out (no CSRF-free logout). It lands on the friendly 404 page:
+    // the catch-all route answers unknown GET URLs (docs/features/ux-improvements.md #1).
+    $this->get('/logout')->assertNotFound();
 
     $this->assertAuthenticated();
 });

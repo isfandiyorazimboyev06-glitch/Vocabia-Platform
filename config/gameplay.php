@@ -13,6 +13,8 @@ return [
     // Backstop for guests: run starts per minute per IP, whatever the guest token
     // (owner decision M3a #3). A client that never sends the cookie gets a new token,
     // and so a new per-token bucket, on every request.
-    'guest_run_starts_per_minute_per_ip' => (int) env('GAMEPLAY_GUEST_RUN_STARTS_PER_MINUTE_PER_IP', 120),
+    // 600 so a classroom of guests behind one IP can play and retry freely (owner
+    // decision 2026-11-28; was 120).
+    'guest_run_starts_per_minute_per_ip' => (int) env('GAMEPLAY_GUEST_RUN_STARTS_PER_MINUTE_PER_IP', 600),
 
 ];

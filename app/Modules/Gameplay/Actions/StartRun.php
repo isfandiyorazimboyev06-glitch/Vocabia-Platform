@@ -3,12 +3,15 @@
 namespace App\Modules\Gameplay\Actions;
 
 use App\Modules\Gameplay\Enums\RunStatus;
+use App\Modules\Gameplay\Exceptions\RunNotPlayable;
 use App\Modules\Gameplay\Models\QuizRun;
 use App\Modules\Gameplay\Support\PlayAccess;
 use App\Modules\Identity\Models\User;
 use App\Modules\Quizzes\Actions\PublishQuiz;
 use App\Modules\Quizzes\Enums\QuizMode;
 use App\Modules\Quizzes\Models\Quiz;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -20,11 +23,17 @@ use InvalidArgumentException;
  *  2. shuffle the question order, and (strict) each question's option order
  *  3. strict: issue the first question now (current_issued_at); casual: a random salt
  *
- * A draft gives a test run (Q1). The quiz row is locked, so concurrent starts by the same
- * player end with exactly one in-progress run.
+ * A draft gives a test run (Q1). A per-player lock (cache lock on the player + quiz) makes
+ * concurrent starts by the same player end with exactly one in-progress run; different
+ * players don't wait for each other.
  */
 final class StartRun
 {
+    /** How long a player's start lock lives at most, and how long a second start waits. */
+    private const LOCK_SECONDS = 10;
+
+    private const LOCK_WAIT_SECONDS = 5;
+
     /**
      * Retries on PostgreSQL deadlocks / serialization failures: starts, answers and
      * bookkeeping lock runs and quizzes, and a player can hit two of them at once
@@ -49,8 +58,24 @@ final class StartRun
             throw new InvalidArgumentException('A run needs a user or a guest token.');
         }
 
+        // One start at a time per player on this quiz (PRD §6 step 2: exactly one run
+        // stays open), so different players never wait for each other. The quiz row is
+        // only read with a shared lock: starts don't block each other, while a publish /
+        // unpublish (which locks it for update) can't change it mid-start.
+        $player = $user !== null ? 'user:'.$user->id : 'guest:'.hash('sha256', (string) $guestToken);
+
+        try {
+            return Cache::lock("run-start:{$quiz->id}:{$player}", self::LOCK_SECONDS)
+                ->block(self::LOCK_WAIT_SECONDS, fn () => $this->start($quiz, $user, $guestToken));
+        } catch (LockTimeoutException) {
+            throw RunNotPlayable::busy();
+        }
+    }
+
+    private function start(Quiz $quiz, ?User $user, ?string $guestToken): ?QuizRun
+    {
         return DB::transaction(function () use ($quiz, $user, $guestToken) {
-            $quiz = Quiz::query()->lockForUpdate()->findOrFail($quiz->id);
+            $quiz = Quiz::query()->sharedLock()->findOrFail($quiz->id);
             $now = now();
 
             QuizRun::query()
@@ -91,7 +116,8 @@ final class StartRun
                     : null,
                 'salt' => $strict ? null : Str::random(32),
                 'current_index' => 0,
-                'current_issued_at' => $strict ? $now : null,
+                // Issued now, after the locks and shuffling (not charged to the player).
+                'current_issued_at' => $strict ? now() : null,
                 'status' => RunStatus::InProgress,
                 'reached' => 0,
                 'started_at' => $now,

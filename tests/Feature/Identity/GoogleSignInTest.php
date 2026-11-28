@@ -5,6 +5,8 @@ use App\Modules\Identity\Models\User;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Psr7\Request as PsrRequest;
 use GuzzleHttp\Psr7\Response as PsrResponse;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -162,9 +164,13 @@ it('shortens an over-long name and drops an over-long avatar instead of failing'
 });
 
 it('signs in the account that a simultaneous first sign-in just created', function () {
-    // Simulate the race: the same Google account is inserted between the check and the save.
-    User::creating(function (User $user) {
-        if ($user->google_id === '109876543210987654321' && User::query()->doesntExist()) {
+    // Simulate the race: another request creates the same Google account right after
+    // this one checked the email and before it saves. (Inserted outside the save's own
+    // transaction, as a concurrent request on another connection would be.)
+    $raced = false;
+    DB::listen(function (QueryExecuted $query) use (&$raced) {
+        if (! $raced && str_contains($query->sql, 'exists') && str_contains($query->sql, '"email"')) {
+            $raced = true;
             User::withoutEvents(fn () => User::factory()->create([
                 'google_id' => '109876543210987654321',
                 'email' => 'ada@example.com',
@@ -175,7 +181,8 @@ it('signs in the account that a simultaneous first sign-in just created', functi
 
     $this->get('/auth/google/callback')->assertRedirect('/');
 
-    expect(User::query()->count())->toBe(1);
+    expect($raced)->toBeTrue() // the simulated race really happened
+        ->and(User::query()->count())->toBe(1);
     $this->assertAuthenticatedAs(User::query()->sole());
 });
 

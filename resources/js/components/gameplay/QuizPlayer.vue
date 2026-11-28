@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { Volume2, VolumeX } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import HowToPlay from '@/components/gameplay/HowToPlay.vue';
 import OptionGrid from '@/components/gameplay/OptionGrid.vue';
 import ModeBadge from '@/components/quizzes/ModeBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -194,7 +195,8 @@ watch(outcome, async (value) => {
         </div>
 
         <!-- Start -->
-        <div v-if="phase === 'idle'" class="flex flex-col items-center gap-2">
+        <div v-if="phase === 'idle'" class="flex flex-col items-center gap-4">
+            <HowToPlay :mode="quiz.mode" :seconds="quiz.seconds_per_question" />
             <Button
                 size="lg"
                 class="h-14 w-full max-w-xs text-lg"

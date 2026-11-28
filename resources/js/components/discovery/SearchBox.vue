@@ -7,6 +7,9 @@ import type { ExploreFilters } from '@/types';
 
 // PRD §7 top bar search: searches go to Explore. Q8: on Explore, the current sort and
 // mode filter are kept; from other pages the defaults apply (owner decision M5 #2).
+/** Full width (the phone row) instead of the top bar's compact width. */
+const props = defineProps<{ full?: boolean }>();
+
 const page = usePage();
 const onExplore = computed(() => page.component === 'discovery/Explore');
 const filters = computed(() =>
@@ -39,7 +42,7 @@ function submit(): void {
 <template>
     <form
         role="search"
-        class="relative w-full max-w-xs"
+        :class="['relative w-full', props.full ? '' : 'max-w-xs']"
         @submit.prevent="submit"
     >
         <Search

@@ -3,10 +3,10 @@
 namespace App\Modules\Quizzes\Actions;
 
 use App\Modules\Quizzes\Enums\QuizStatus;
+use App\Modules\Quizzes\Exceptions\QuizChanged;
 use App\Modules\Quizzes\Models\Quiz;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use LogicException;
 
 /**
  * Publishes a draft or republishes an unpublished quiz (PRD §5).
@@ -31,7 +31,7 @@ final class PublishQuiz
             $quiz = Quiz::query()->lockForUpdate()->findOrFail($quiz->id);
 
             if ($quiz->status === QuizStatus::Published) {
-                throw new LogicException('The quiz is already published.');
+                throw new QuizChanged('This quiz is already published.');
             }
 
             $errors = $this->problems($quiz);

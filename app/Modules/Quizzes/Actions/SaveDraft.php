@@ -3,9 +3,9 @@
 namespace App\Modules\Quizzes\Actions;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Quizzes\Exceptions\QuizChanged;
 use App\Modules\Quizzes\Models\Quiz;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 
 /**
  * Creates a draft or saves changes to one (PRD §5). Drafts may be incomplete: only
@@ -34,7 +34,7 @@ final class SaveDraft
                 $quiz = Quiz::query()->lockForUpdate()->findOrFail($quiz->id);
 
                 if (! $quiz->isDraft() || ! $quiz->isCreatedBy($creator)) {
-                    throw new LogicException('Only the creator can change a draft.');
+                    throw new QuizChanged('This quiz was published in another tab, so it can no longer be edited.');
                 }
             }
 

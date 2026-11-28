@@ -2,9 +2,9 @@
 
 namespace App\Modules\Quizzes\Actions;
 
+use App\Modules\Quizzes\Exceptions\QuizChanged;
 use App\Modules\Quizzes\Models\Quiz;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 
 /**
  * Hard-deletes a draft (PRD §5). Its questions (and, from M3, the creator's test runs)
@@ -21,7 +21,7 @@ final class DeleteDraft
             $quiz = Quiz::query()->lockForUpdate()->findOrFail($quiz->id);
 
             if (! $quiz->isDraft()) {
-                throw new LogicException('Only drafts can be deleted.');
+                throw new QuizChanged('This quiz was published in another tab, so it can no longer be deleted.');
             }
 
             $quiz->delete();

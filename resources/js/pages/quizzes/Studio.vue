@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
+import { ref } from 'vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import Heading from '@/components/Heading.vue';
 import PublishDialog from '@/components/quizzes/PublishDialog.vue';
 import StatusBadge from '@/components/quizzes/StatusBadge.vue';
@@ -22,23 +24,29 @@ import type { StudioQuiz } from '@/types';
 // status (PRD §5, Q1). "Stats" (Analytics) for published and unpublished quizzes.
 defineProps<{ quizzes: StudioQuiz[] }>();
 
-function deleteDraft(quiz: StudioQuiz): void {
-    if (
-        window.confirm(
-            `Delete the draft “${quiz.title}”? This can’t be undone.`,
-        )
-    ) {
-        router.delete(destroy(quiz.id).url, { preserveScroll: true });
-    }
+// Styled confirmations (docs/features/ux-improvements.md #6).
+const confirming = ref<{
+    kind: 'delete' | 'unpublish';
+    quiz: StudioQuiz;
+} | null>(null);
+const confirmOpen = ref(false);
+
+function ask(kind: 'delete' | 'unpublish', quiz: StudioQuiz): void {
+    confirming.value = { kind, quiz };
+    confirmOpen.value = true;
 }
 
-function unpublishQuiz(quiz: StudioQuiz): void {
-    if (
-        window.confirm(
-            `Unpublish “${quiz.title}”? Players won’t be able to start it.`,
-        )
-    ) {
-        router.post(unpublish(quiz.id).url, {}, { preserveScroll: true });
+function confirmed(): void {
+    const action = confirming.value;
+
+    if (action?.kind === 'delete') {
+        router.delete(destroy(action.quiz.id).url, { preserveScroll: true });
+    } else if (action?.kind === 'unpublish') {
+        router.post(
+            unpublish(action.quiz.id).url,
+            {},
+            { preserveScroll: true },
+        );
     }
 }
 
@@ -131,7 +139,7 @@ function duplicateQuiz(quiz: StudioQuiz): void {
                                 v-if="quiz.can.unpublish"
                                 size="sm"
                                 variant="outline"
-                                @click="unpublishQuiz(quiz)"
+                                @click="ask('unpublish', quiz)"
                             >
                                 Unpublish
                             </Button>
@@ -158,7 +166,7 @@ function duplicateQuiz(quiz: StudioQuiz): void {
                                 size="sm"
                                 variant="ghost"
                                 class="text-red-600 dark:text-red-500"
-                                @click="deleteDraft(quiz)"
+                                @click="ask('delete', quiz)"
                             >
                                 Delete
                             </Button>
@@ -167,5 +175,24 @@ function duplicateQuiz(quiz: StudioQuiz): void {
                 </Card>
             </li>
         </ul>
+        <ConfirmDialog
+            v-if="confirming"
+            v-model:open="confirmOpen"
+            :title="
+                confirming.kind === 'delete'
+                    ? `Delete “${confirming.quiz.title}”?`
+                    : `Unpublish “${confirming.quiz.title}”?`
+            "
+            :description="
+                confirming.kind === 'delete'
+                    ? 'The draft, its questions and your test plays are deleted. This can’t be undone.'
+                    : 'Players won’t be able to find or start it, and its page will say it’s no longer available. You can publish it again later.'
+            "
+            :confirm-label="
+                confirming.kind === 'delete' ? 'Delete draft' : 'Unpublish'
+            "
+            :destructive="confirming.kind === 'delete'"
+            @confirm="confirmed"
+        />
     </div>
 </template>

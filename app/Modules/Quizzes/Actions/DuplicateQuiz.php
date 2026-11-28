@@ -2,9 +2,9 @@
 
 namespace App\Modules\Quizzes\Actions;
 
+use App\Modules\Quizzes\Exceptions\QuizChanged;
 use App\Modules\Quizzes\Models\Quiz;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 
 /**
  * "Duplicate as draft" (PRD §5): the way to change a published or unpublished quiz.
@@ -16,7 +16,7 @@ final class DuplicateQuiz
     public function handle(Quiz $quiz): Quiz
     {
         if ($quiz->isDraft()) {
-            throw new LogicException('Drafts are edited directly, not duplicated.');
+            throw new QuizChanged('Drafts are edited directly, not duplicated.');
         }
 
         return DB::transaction(function () use ($quiz) {

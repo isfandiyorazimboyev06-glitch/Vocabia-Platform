@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Inertia\Inertia;
 
 /**
  * POST /logout (PRD §10). Safe to call when already signed out.
@@ -23,6 +24,8 @@ final class LogoutController
         // Owner decision (M1): after logout the browser starts as a fresh guest, so the
         // next person on a shared device doesn't inherit the earlier guest history.
         Cookie::queue(Cookie::forget(CurrentGuestToken::KEY));
+        // Shared devices: Back mustn't show the signed-in pages from history.
+        Inertia::clearHistory();
 
         return redirect('/');
     }

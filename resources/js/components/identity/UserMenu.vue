@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOut } from '@lucide/vue';
+import { History, LayoutGrid, LogOut } from '@lucide/vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +13,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
 import { useInitials } from '@/composables/useInitials';
-import { logout } from '@/routes';
+import { logout, plays } from '@/routes';
+import { index as studioIndex } from '@/routes/studio';
 import type { User } from '@/types';
 
 // Avatar menu for signed-in users (PRD §7). Shows the public name and avatar only.
@@ -50,6 +51,20 @@ const { getInitials } = useInitials();
                     <UserInfo :user="user" />
                 </div>
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <!-- Shortcuts (ux-improvements #4): on phones the sidebar is at the bottom. -->
+            <DropdownMenuItem :as-child="true">
+                <Link :href="plays()" class="block w-full cursor-pointer">
+                    <History class="mr-2 size-4" />
+                    My plays
+                </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem :as-child="true">
+                <Link :href="studioIndex()" class="block w-full cursor-pointer">
+                    <LayoutGrid class="mr-2 size-4" />
+                    Creator Studio
+                </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem :as-child="true">
                 <Link

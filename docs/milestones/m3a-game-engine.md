@@ -13,7 +13,7 @@ screen is M3b.
 | PRD §6 bookkeeping | One transaction: run status; quiz counters (not for the creator's runs); personal stats for signed-in users |
 | PRD §5, Q3 | Other players' runs close on their next request (answer, submit or a new start) after unpublishing: overdue → `failed/timeout`, otherwise `abandoned` |
 | PRD §10, Q6 | Run endpoints are owner-only; a guest who lost the cookie gets 403 |
-| PRD §11, Q11 | 30 run starts per minute per user, or per guest token + IP; guests also 120 per minute per IP (decision 3) |
+| PRD §11, Q11 | 30 run starts per minute per user, or per guest token + IP; guests also 600 per minute per IP (decision 3; raised from 120 on 2026-11-28 for classrooms behind one IP) |
 | Q1, Q2, Q4, Q5 | `is_test_run` for drafts. The creator's runs stay out of the public counters but count in personal stats. Strict timeouts record `time_ms` = the limit; casual has no grace. Gameplay-affecting draft edits delete test runs. |
 | Q10 | `pgsql` group: concurrent starts leave exactly one open run (proven to fail without the lock); ms timestamps survive a PostgreSQL round trip |
 
@@ -54,7 +54,7 @@ timeout; abandoned runs aren't counted.
 2. **Creator runs on their own *unpublished* quiz** count in the creator's personal
    stats (Q2 covers published quizzes). **Keep.**
 3. **Guest start limit bypass** (a client that never sends the cookie gets a new token,
-   and so a new bucket, every time). **Added:** guests are also limited to 120 starts per
+   and so a new bucket, every time). **Added:** guests are also limited to 600 (first 120) starts per
    minute per IP (`gameplay.guest_run_starts_per_minute_per_ip`), next to Q11's
    per-token limit.
 4. **Double-sent strict answers.** **Added:** every strict answer body carries the
