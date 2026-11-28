@@ -84,6 +84,31 @@ adding code.
   `QuizPolicy` is registered by the Quizzes provider; other modules check abilities by
   name through the Gate: `manage` = creator in any status (e.g. stats), `update` =
   creator and draft.
+- Gameplay (M3a): runs are JSON endpoints (`POST /q/{quiz:ulid}/runs`,
+  `POST /runs/{run}/answers` strict, `POST /runs/{run}/submit` casual). Only
+  `RunPresenter` decides what leaves the server: never answer data in strict mode.
+  End-of-run bookkeeping goes through `FinishRun`, which writes the Quizzes counters
+  and the Progress stats via their Actions. Timing settings are in `config/gameplay.php`.
+  Strict timing starts at `POST …/runs`, so the client runs the 3-2-1 countdown
+  *before* calling it. Every strict answer sends the question `number`; a stale number
+  gets 409 (so retries can't be scored against the next question).
+- Quiz page and play screen (M3b): `GET /q/{quiz:ulid}` (Discovery) renders
+  `discovery/QuizPage`; it never receives questions or answers. The play screen
+  (`components/gameplay/QuizPlayer.vue`, logic in `composables/usePlayRun.ts`) calls the
+  Gameplay endpoints through `lib/http.ts` (fetch + `X-XSRF-TOKEN`). Desktop vs touch
+  uses the `pointer-fine:` Tailwind variant (`(hover: hover) and (pointer: fine)`).
+  Sound slots are MP3s in `resources/sounds/` (see its README).
+- Progress and Voting (M4): `GET /plays` (My plays) and the sidebar's `recent_plays`
+  (shared lazily by `ProgressServiceProvider`) read `quiz_user_stats`. Votes go through
+  `Voting\Actions\ToggleVote` (quiz row locked; counter via Quizzes `AdjustUpvotes`);
+  `VoteRules` holds the PRD §9 / Q7 rules and the quiz page's vote state.
+- Discovery (M5): `GET /` Explore (`Support/ExploreQuery`, 24 per page) and the quiz
+  page's suggestions (`Support/Suggestions`, one SQL query; weights in
+  `config/discovery.php`). Both render `Support/QuizCard`. The top-bar search keeps
+  Explore's sort and mode.
+- Analytics (M6): `GET /studio/quizzes/{quiz}/stats` (creator, `manage`; drafts 404)
+  reads `quiz_runs` / `run_answers` through `Analytics/Support/QuizStats`. Counted runs:
+  finished, not test runs, not the creator's own.
 - **Public routes bind quizzes by ULID**: `{quiz:ulid}` (PRD §10), with a test that the
   numeric id returns 404. Unlisted quizzes are protected only by their unguessable link.
   Only creator-only `/studio` routes use the numeric `{quiz}`.

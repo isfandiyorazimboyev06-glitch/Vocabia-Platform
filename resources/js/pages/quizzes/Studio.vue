@@ -6,17 +6,20 @@ import PublishDialog from '@/components/quizzes/PublishDialog.vue';
 import StatusBadge from '@/components/quizzes/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { show } from '@/routes/quizzes';
 import {
     create,
     destroy,
     duplicate,
     edit,
+    stats,
     unpublish,
 } from '@/routes/studio/quizzes';
 import type { StudioQuiz } from '@/types';
 
 // Creator Studio "My quizzes" (PRD §7): status, visibility and the allowed actions (§5).
-// "Stats" arrives with Analytics; "Test play" with Gameplay (M3).
+// "Test play" (drafts) and "Open" open the quiz page, where the creator can play in any
+// status (PRD §5, Q1). "Stats" (Analytics) for published and unpublished quizzes.
 defineProps<{ quizzes: StudioQuiz[] }>();
 
 function deleteDraft(quiz: StudioQuiz): void {
@@ -99,6 +102,21 @@ function duplicateQuiz(quiz: StudioQuiz): void {
                             >
                                 <Link :href="edit(quiz.id)">Edit</Link>
                             </Button>
+                            <Button
+                                :as-child="true"
+                                size="sm"
+                                variant="outline"
+                            >
+                                <Link
+                                    :href="show(quiz.ulid)"
+                                    data-test="open-quiz"
+                                    >{{
+                                        quiz.status === 'draft'
+                                            ? 'Test play'
+                                            : 'Open'
+                                    }}</Link
+                                >
+                            </Button>
                             <PublishDialog
                                 v-if="quiz.can.publish"
                                 :quiz-id="quiz.id"
@@ -116,6 +134,16 @@ function duplicateQuiz(quiz: StudioQuiz): void {
                                 @click="unpublishQuiz(quiz)"
                             >
                                 Unpublish
+                            </Button>
+                            <Button
+                                v-if="quiz.status !== 'draft'"
+                                :as-child="true"
+                                size="sm"
+                                variant="outline"
+                            >
+                                <Link :href="stats(quiz.id)" data-test="stats"
+                                    >Stats</Link
+                                >
                             </Button>
                             <Button
                                 v-if="quiz.can.duplicate"

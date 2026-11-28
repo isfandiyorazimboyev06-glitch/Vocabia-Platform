@@ -7,6 +7,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* PRD §6 controls: desktop (mouse + hover) gets the WASD layout and key hints; touch
+   devices get a 2×2 grid. The play screen enables W/A/S/D and Enter on the same query. */
+@custom-variant pointer-fine (@media (hover: hover) and (pointer: fine));
+
 @theme inline {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,

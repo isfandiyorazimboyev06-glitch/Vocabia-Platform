@@ -5,6 +5,7 @@ export type QuizStatus = 'draft' | 'published' | 'unpublished';
 
 export type StudioQuiz = {
     id: number;
+    ulid: string;
     title: string;
     status: QuizStatus;
     is_listed: boolean;

@@ -4,6 +4,13 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Quizzes\Models\Quiz;
 use Inertia\Testing\AssertableInertia as Assert;
 
+// PRD §3: a guest clicking Creator Studio is prompted to sign in, then comes back to it.
+it('returns guests to the Studio after Google sign-in', function () {
+    $this->get('/studio')->assertRedirect('/auth/google/redirect');
+
+    expect(session('url.intended'))->toBe(url('/studio'));
+});
+
 // PRD §3: guests can't use the Creator Studio ("prompts Google sign-in").
 it('sends signed-out visitors to Google sign-in', function (string $method, string $uri) {
     $quiz = Quiz::factory()->create();

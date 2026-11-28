@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Route;
 // creator-only and status-dependent (QuizPolicy). Loaded with the `web` group.
 // GET /studio/quizzes/{quiz}/stats belongs to Analytics.
 
-Route::middleware('auth')->prefix('studio')->name('studio.')->group(function () {
+// The numeric id is limited to a valid bigint: anything else is a 404 (PostgreSQL would
+// otherwise fail comparing a bigint column with text).
+Route::middleware('auth')->prefix('studio')->name('studio.')->where(['quiz' => '[0-9]{1,18}'])->group(function () {
     Route::get('/', StudioController::class)->name('index');
 
     Route::get('/quizzes/create', [QuizController::class, 'create'])->name('quizzes.create');

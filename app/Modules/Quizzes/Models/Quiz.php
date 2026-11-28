@@ -5,6 +5,7 @@ namespace App\Modules\Quizzes\Models;
 use App\Modules\Identity\Models\User;
 use App\Modules\Quizzes\Enums\QuizMode;
 use App\Modules\Quizzes\Enums\QuizStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\QuizFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -14,7 +15,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * A quiz (PRD §4, §5). The numeric id is internal; `ulid` is used in public URLs.
@@ -28,13 +28,13 @@ use Illuminate\Support\Carbon;
  * @property int|null $seconds_per_question
  * @property QuizStatus $status
  * @property bool $is_listed
- * @property Carbon|null $published_at
+ * @property CarbonInterface|null $published_at
  * @property int $upvotes_count
  * @property int $runs_count
  * @property int $passes_count
  * @property int $reached_sum
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  * @property-read User $creator
  * @property-read Collection<int, Question> $questions
  */

@@ -1,6 +1,9 @@
 <?php
 
+use App\Modules\Progress\Http\Controllers\PlaysController;
+use Illuminate\Support\Facades\Route;
+
 // Progress module routes (loaded with the `web` middleware group by ProgressServiceProvider).
-//
-// Owns (PRD §10), added when the module is built:
-//   GET /plays
+// PRD §10: GET /plays, My plays (auth).
+
+Route::get('/plays', PlaysController::class)->middleware('auth')->name('plays');

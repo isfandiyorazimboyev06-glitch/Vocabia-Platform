@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Carbon;
 
 /**
  * A signed-in player or creator (PRD §3, §4). Accounts come only from Google sign-in.
@@ -21,8 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string $email
  * @property string|null $avatar_url
  * @property string|null $remember_token
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  */
 // google_id is deliberately not fillable: only SignInWithGoogle sets it (forceFill).
 #[Fillable(['name', 'email', 'avatar_url'])]

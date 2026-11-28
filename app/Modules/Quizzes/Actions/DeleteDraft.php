@@ -3,6 +3,7 @@
 namespace App\Modules\Quizzes\Actions;
 
 use App\Modules\Quizzes\Models\Quiz;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -14,10 +15,16 @@ final class DeleteDraft
 {
     public function handle(Quiz $quiz): void
     {
-        if (! $quiz->isDraft()) {
-            throw new LogicException('Only drafts can be deleted.');
-        }
+        // Lock and re-read: a publish from another tab may have committed since the
+        // route loaded the quiz.
+        DB::transaction(function () use ($quiz) {
+            $quiz = Quiz::query()->lockForUpdate()->findOrFail($quiz->id);
 
-        $quiz->delete();
+            if (! $quiz->isDraft()) {
+                throw new LogicException('Only drafts can be deleted.');
+            }
+
+            $quiz->delete();
+        });
     }
 }

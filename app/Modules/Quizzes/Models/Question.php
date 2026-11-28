@@ -2,13 +2,13 @@
 
 namespace App\Modules\Quizzes\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\QuestionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * A question of a quiz (PRD §4): a plain-text prompt and exactly 4 options, one correct.
@@ -19,8 +19,8 @@ use Illuminate\Support\Carbon;
  * @property string $prompt
  * @property list<string> $options
  * @property int|null $correct_option_index
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  * @property-read Quiz $quiz
  */
 #[Fillable(['position', 'prompt', 'options', 'correct_option_index'])]

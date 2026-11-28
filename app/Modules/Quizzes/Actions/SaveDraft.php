@@ -83,6 +83,9 @@ final class SaveDraft
             }
         }
 
-        $quiz->questions()->whereNotIn('id', $kept)->delete();
+        // Delete model by model (not one bulk query) so `deleting` / `deleted` events fire:
+        // other modules react to question changes (e.g. Gameplay removes a draft's test
+        // runs, Q5).
+        $quiz->questions()->whereNotIn('id', $kept)->get()->each->delete();
     }
 }

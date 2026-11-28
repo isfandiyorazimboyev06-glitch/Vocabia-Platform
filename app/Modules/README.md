@@ -73,5 +73,11 @@ Identity ◀── Quizzes ◀── Progress ◀── Gameplay
   to its module
 - each module's `routes.php` may only reference its own module's classes
 
+Frontend: the quiz page (`resources/js/pages/discovery/QuizPage.vue`) embeds the play
+screen (`resources/js/components/gameplay/QuizPlayer.vue`), because PRD §6/§7 run the
+game on the quiz page. This is a Vue-only Discovery → Gameplay composition; the PHP
+modules stay independent (Discovery's controller never uses Gameplay), and the play
+screen talks to Gameplay only through its JSON endpoints.
+
 The "writes go through Actions" rule can't be checked mechanically, so it is enforced in
 review (the `architecture-reviewer` agent).

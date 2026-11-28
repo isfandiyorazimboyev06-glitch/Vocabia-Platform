@@ -25,6 +25,7 @@ final class StudioController
             ->get()
             ->map(fn (Quiz $quiz) => [
                 'id' => $quiz->id,
+                'ulid' => $quiz->ulid,
                 'title' => $quiz->title,
                 'status' => $quiz->status->value,
                 'is_listed' => $quiz->is_listed,

@@ -1,7 +1,6 @@
 # M2 Creator Studio (Quizzes module): report
 
-Status: **built and verified** 2026-11-28. Awaiting the owner's click-through in the
-browser and one confirmation (below).
+Status: **complete** 2026-11-28. The owner clicked through the Studio in Chrome.
 
 ## Scope
 
@@ -41,10 +40,9 @@ quiz page (Discovery).
 | Migrations on PostgreSQL 18 | ✅ |
 | Pages rendered (Inertia SSR) | ✅ My quizzes (list and empty), New quiz, Edit draft: all expected text present |
 | Reviews | `prd-reviewer`: nothing severe; 3 untested rules → tests added. `architecture-reviewer`: no high severity; fixed the save/publish race (row locks), duplicate question ids (`distinct`), non-list options (`list`), added the `manage` ability, documented ULID binding for public routes |
-| Click-through in the browser (create, edit, publish, unpublish, duplicate, delete) | ⏳ owner |
+| Click-through in the browser (create, edit, publish, unpublish, duplicate, delete) | ✅ owner |
 
-## Open
+## Decisions
 
-- **Title required in drafts:** a call made without explicit approval. PRD §5 says
-  draft save checks length limits only, but §4 defines `title` as a non-null string.
-  Confirm, or relax to allow an empty title.
+- **Title required in drafts** (owner, M2): kept. PRD §4 defines `title` as a non-null
+  string; the other draft fields may be incomplete (PRD §5).

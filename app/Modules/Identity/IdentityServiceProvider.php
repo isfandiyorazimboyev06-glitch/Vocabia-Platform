@@ -4,6 +4,7 @@ namespace App\Modules\Identity;
 
 use App\Modules\Identity\Http\Middleware\EnsureGuestToken;
 use App\Modules\ModuleServiceProvider;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Http\Kernel;
 
 /**
@@ -22,6 +23,13 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         //   router-only push would be lost.
         // - By the contract: that is the app's kernel singleton; the concrete class name
         //   would build a second, unused kernel.
-        $this->app->make(Kernel::class)->appendMiddlewareToGroup('web', EnsureGuestToken::class);
+        $kernel = $this->app->make(Kernel::class);
+        $kernel->appendMiddlewareToGroup('web', EnsureGuestToken::class);
+
+        // Order matters: after authentication (it needs to know whether the visitor is
+        // signed in) and BEFORE throttling, so per-guest rate limits (Q11) see the token.
+        // Without this, route middleware like `throttle` ran first and guests on one IP
+        // shared a limit.
+        $kernel->addToMiddlewarePriorityAfter(AuthenticatesRequests::class, EnsureGuestToken::class);
     }
 }
