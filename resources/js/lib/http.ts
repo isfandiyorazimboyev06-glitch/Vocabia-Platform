@@ -18,8 +18,21 @@ function xsrfToken(): string | null {
     return match ? decodeURIComponent(match[1]) : null;
 }
 
+/** Per-endpoint wording for a status, e.g. a 409 means something else for a start. */
+export type FailureMessages = Partial<Record<number, string>>;
+
 /** A readable message for each failure the run endpoints can return. */
-function failureMessage(status: number, body: Record<string, unknown>): string {
+function failureMessage(
+    status: number,
+    body: Record<string, unknown>,
+    messages: FailureMessages = {},
+): string {
+    const custom = messages[status];
+
+    if (custom !== undefined) {
+        return custom;
+    }
+
     switch (status) {
         case 403:
             return 'This run can’t be continued here. Start a new one.';
@@ -43,7 +56,7 @@ function failureMessage(status: number, body: Record<string, unknown>): string {
 export async function postJson<T>(
     url: string,
     body: unknown = {},
-    options: { keepalive?: boolean } = {},
+    options: { keepalive?: boolean; messages?: FailureMessages } = {},
 ): Promise<JsonResult<T>> {
     const headers: Record<string, string> = {
         Accept: 'application/json',
@@ -96,7 +109,7 @@ export async function postJson<T>(
     return {
         ok: false,
         status: response.status,
-        message: failureMessage(response.status, data),
+        message: failureMessage(response.status, data, options.messages),
         errors,
     };
 }

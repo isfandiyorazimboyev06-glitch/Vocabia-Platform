@@ -3,15 +3,15 @@
 namespace App\Modules\Gameplay\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * POST /runs/{run}/answers with { number, displayed_index } or
  * { number, reason: "timeout" | "focus_lost" } (PRD §6). Exactly one of displayed_index
  * and reason. `number` is the question the client is answering (owner decision M3a #4):
  * a retried or double-sent answer must not be scored against the next question.
+ * Owner only (RunOwnerRequest).
  */
-final class StrictAnswerRequest extends FormRequest
+final class StrictAnswerRequest extends RunOwnerRequest
 {
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

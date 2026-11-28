@@ -10,6 +10,8 @@ const props = defineProps<{
     mode: QuizMode | null;
     seconds: number | null;
     questions: QuestionDraft[];
+    /** False on the New quiz page, which has no Publish button yet. */
+    saved: boolean;
 }>();
 
 const MIN = 5;
@@ -102,7 +104,14 @@ const ready = computed(() => items.value.every((item) => item.done));
             </li>
         </ul>
         <p class="text-xs text-muted-foreground">
-            Save the draft, then publish it from here or from Creator Studio.
+            <template v-if="saved">
+                Save the draft, then publish it from here or from Creator
+                Studio.
+            </template>
+            <template v-else>
+                Save the draft first. Then you can publish it from its edit page
+                or from Creator Studio.
+            </template>
         </p>
     </section>
 </template>

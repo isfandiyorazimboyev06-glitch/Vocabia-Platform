@@ -4,6 +4,8 @@ use App\Modules\Gameplay\Enums\RunStatus;
 use App\Modules\Gameplay\Models\QuizRun;
 use App\Modules\Identity\Models\User;
 use App\Modules\Quizzes\Models\Quiz;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Sleep;
 
 // PRD §5/§10: published quizzes (listed or unlisted) are playable by everyone, guests too.
 it('lets anyone start a published quiz, listed or unlisted', function (bool $listed, bool $signedIn) {
@@ -169,4 +171,23 @@ it('limits guest run starts per IP even when the guest token keeps changing', fu
         ->postJson("/q/{$quiz->ulid}/runs")->assertCreated();
     $this->withServerVariables([])->actingAs(User::factory()->create())
         ->postJson("/q/{$quiz->ulid}/runs")->assertCreated();
+});
+
+// PRD §6 step 2 (one open run per player): while the same player's earlier start still
+// holds their start lock, a second start waits, then gives up with a 409 and creates
+// nothing. (The real race is in tests/Concurrency/ConcurrentStartTest.php.)
+it('refuses a start while the same player\'s previous start is still running', function () {
+    $this->freezeTime();
+    Sleep::fake(syncWithCarbon: true); // the 5 s wait passes instantly
+    $quiz = casualQuiz();
+    $user = User::factory()->create();
+    Cache::lock("run-start:{$quiz->id}:user:{$user->id}", 10)->get();
+
+    $this->actingAs($user)->postJson("/q/{$quiz->ulid}/runs")
+        ->assertConflict()
+        ->assertJson(['message' => 'Another start of this quiz is still in progress. Try again.']);
+    expect(QuizRun::query()->count())->toBe(0);
+
+    // Another player isn't affected.
+    $this->actingAs(User::factory()->create())->postJson("/q/{$quiz->ulid}/runs")->assertCreated();
 });

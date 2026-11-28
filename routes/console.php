@@ -5,8 +5,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 // The database cache store keeps expired rows (e.g. one rate-limiter row per guest that
-// never came back) until something deletes them. Run daily by the scheduler
-// (`php artisan schedule:run` every minute from cron in production).
+// never came back) until something deletes them. Run daily by the scheduler (in
+// production, the `scheduler` service in compose.prod.yaml runs `schedule:work`).
 Artisan::command('cache:prune-expired', function () {
     $now = time();
     $cache = DB::table((string) config('cache.stores.database.table', 'cache'))->where('expiration', '<', $now)->delete();

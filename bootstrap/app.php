@@ -17,10 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Caddy terminates HTTPS and forwards X-Forwarded-* headers. Trust them only from
-        // private networks (this covers the Docker network), so Laravel generates https://
-        // URLs and secure cookies. Revisit when production deployment is defined.
-        $middleware->trustProxies(at: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.1']);
+        // No trusted proxies, on purpose: Caddy talks to PHP over FastCGI (dev and
+        // production), so PHP already gets the visitor's address as REMOTE_ADDR and
+        // HTTPS=on for https requests. X-Forwarded-* headers are ignored, so nobody can
+        // fake their address to get around the per-IP limits (PRD §11). If a proxy or CDN
+        // is ever put in front of Caddy, trust exactly its addresses here.
 
         // Sign-in is Google only (PRD §3): signed-out visitors on a members-only page go
         // straight to Google and come back afterwards (`intended`). Signed-in users who

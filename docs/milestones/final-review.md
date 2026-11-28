@@ -44,3 +44,30 @@ frontend). No critical or high findings; every PRD §3–§11 bullet is implemen
    (tested, and checked in the browser).
 5. **Analytics shows player avatars** next to names (avatars are public, PRD §3; §7 lists
    only the name).
+
+## Pre-launch review (2026-11-28)
+
+Before the first deploy: `prd-reviewer` over the whole app (PRD §1–§13, Q1–Q14) and
+`architecture-reviewer` over the production setup and the changes since the final review.
+No PRD gaps and nothing from §13 left. All findings fixed with the owner's approval:
+
+| Finding | Fix |
+|---|---|
+| `make prod-backup` dumps (user emails) would be copied into the app image on the next build | `backups`, `docs`, keys and the dev fonts manifest in `.dockerignore` |
+| IPv6 visitors would share one address (Docker has no IPv6 by default), so one rate limit | IPv4 only: ports bound to `0.0.0.0`, the guide says A record only; no trusted proxies (FastCGI passes the real address), `TrustedProxiesTest` |
+| A failed backup looked successful; no retention; world-readable | `docker/prod/backup.sh`: pipefail, checked, private, keeps 14 days |
+| The guide didn't say to keep the server's settings file (`APP_KEY`) safe | "What to keep safe" in the deployment guide |
+| Docker logs grow without limit | 5 × 10 MB per service |
+| Updates went live before migrating | `make prod-deploy` = build → migrate (one-off container) → up |
+| Hardening | `HTTPS_PORT` mapping, placeholder `APP_KEY` refused, code not writable by PHP, dot-files hidden, HSTS without `includeSubDomains` |
+| A stale-tab refusal from the editor landed on the 403 page | `QuizChanged` goes to Creator Studio |
+| StartRun locked quiz → runs; overdue runs then deadlocked other players' starts on PostgreSQL | Runs first, then the quiz; `ConcurrentOverdueStartTest` (fails with the old order: deadlocks and lost starts) |
+| A busy start (409) showed "This run has already moved on" | Its own message; test for the busy path |
+| A stranger with a malformed body got 422 instead of 403 (Q6) | Ownership in the form requests' `authorize()` |
+| The checklist on New quiz mentioned a Publish button that isn't there | Its own text there |
+| Untested: the strict clock restarting when the next question is issued | Test |
+
+Verified: `make check` (334 tests), the full suite on PostgreSQL (334), `make test-pgsql`
+(14), `make hooks-test` (118); the production stack rebuilt and checked locally
+(headers, hidden files, permissions, key check, backup and restore, 100 simultaneous
+players with no errors).

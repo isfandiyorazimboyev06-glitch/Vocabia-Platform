@@ -10,7 +10,8 @@ APP_URL=https://<your-domain>
 APP_LOCALE=en
 APP_FALLBACK_LOCALE=en
 
-# Caddy: your domain (DNS A/AAAA record → this server). HTTPS is automatic.
+# Caddy: your domain (DNS A record → this server; no AAAA, see the deployment guide).
+# HTTPS is automatic.
 APP_DOMAIN=<your-domain>
 
 # Logs go to Docker (docker compose -f compose.prod.yaml logs app).

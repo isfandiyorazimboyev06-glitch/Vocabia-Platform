@@ -3,13 +3,13 @@
 namespace App\Modules\Gameplay\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * POST /runs/{run}/submit with the answer log
  * [{ question_id, chosen_option_index (original) | null, reason?, time_ms }] (PRD §6).
+ * Owner only (RunOwnerRequest).
  */
-final class CasualSubmitRequest extends FormRequest
+final class CasualSubmitRequest extends RunOwnerRequest
 {
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

@@ -46,7 +46,7 @@ it('refuses publish or unpublish when another tab already did it', function () {
     expect(fn () => app(UnpublishQuiz::class)->handle($stale))->toThrow(QuizChanged::class);
 });
 
-it('renders a stale-tab refusal as a message on the previous page', function () {
+it('renders a stale-tab refusal as a message in Creator Studio, even from the editor', function () {
     $draft = Quiz::factory()->withQuestions()->create();
     $this->actingAs($draft->creator);
     Quiz::query()->whereKey($draft->id)->update(['status' => QuizStatus::Published, 'published_at' => now()]);
@@ -54,7 +54,8 @@ it('renders a stale-tab refusal as a message on the previous page', function () 
     // Simulate the stale delete reaching the Action (the policy would refuse first today).
     Route::middleware('web')->delete('/_test/stale/{id}', fn (int $id) => app(DeleteDraft::class)->handle(Quiz::query()->findOrFail($id)->forceFill(['status' => QuizStatus::Draft])));
 
-    $this->from('/studio')->delete("/_test/stale/{$draft->id}")
+    // Coming from the editor: going "back" there would hit the 403 page (no longer a draft).
+    $this->from("/studio/quizzes/{$draft->id}/edit")->delete("/_test/stale/{$draft->id}")
         ->assertStatus(303)
         ->assertRedirect('/studio')
         ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'This quiz was published in another tab, so it can no longer be deleted.']);

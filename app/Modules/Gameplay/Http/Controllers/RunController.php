@@ -17,7 +17,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Run endpoints (PRD §6, §10). JSON for the play screen. The arrival time is captured
+ * Run endpoints (PRD §6, §10). JSON for the play screen. Answers and submits are owner
+ * only, checked by their form requests (RunOwnerRequest). The arrival time is captured
  * as the action starts, before the run lock, because strict timing is decided by the
  * server's clock (routing and validation before it take milliseconds, well inside the
  * grace).
@@ -62,7 +63,6 @@ final class RunController
     public function answer(StrictAnswerRequest $request, QuizRun $run, AnswerStrictQuestion $answer): JsonResponse
     {
         $receivedAt = now();
-        $this->ensureOwner($request, $run);
 
         return response()->json($answer->handle(
             $run,
@@ -79,20 +79,10 @@ final class RunController
     public function submit(CasualSubmitRequest $request, QuizRun $run, SubmitCasualRun $submit): JsonResponse
     {
         $receivedAt = now();
-        $this->ensureOwner($request, $run);
 
         /** @var list<array{question_id: int, chosen_option_index: int|null, reason?: string|null, time_ms: int}> $log */
         $log = $request->validated('answers');
 
         return response()->json($submit->handle($run, $log, $receivedAt));
-    }
-
-    /**
-     * PRD §10: only the run's owner (user_id or guest_token). Q6: a guest who lost the
-     * cookie can't resume the run → 403.
-     */
-    private function ensureOwner(Request $request, QuizRun $run): void
-    {
-        abort_unless($run->isOwnedBy($request->user(), $this->guestToken->handle($request)), 403);
     }
 }

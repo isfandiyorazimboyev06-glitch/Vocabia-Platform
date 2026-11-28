@@ -59,9 +59,7 @@ final class StartRun
         }
 
         // One start at a time per player on this quiz (PRD §6 step 2: exactly one run
-        // stays open), so different players never wait for each other. The quiz row is
-        // only read with a shared lock: starts don't block each other, while a publish /
-        // unpublish (which locks it for update) can't change it mid-start.
+        // stays open), so different players never wait for each other.
         $player = $user !== null ? 'user:'.$user->id : 'guest:'.hash('sha256', (string) $guestToken);
 
         try {
@@ -75,9 +73,11 @@ final class StartRun
     private function start(Quiz $quiz, ?User $user, ?string $guestToken): ?QuizRun
     {
         return DB::transaction(function () use ($quiz, $user, $guestToken) {
-            $quiz = Quiz::query()->sharedLock()->findOrFail($quiz->id);
             $now = now();
 
+            // Lock order: the player's runs first, then the quiz row, the same order as
+            // answers and submits (run → quiz). Closing an overdue strict run updates the
+            // quiz's counters, so taking the quiz first could deadlock on PostgreSQL.
             QuizRun::query()
                 ->where('quiz_id', $quiz->id)
                 ->where('status', RunStatus::InProgress)
@@ -89,6 +89,10 @@ final class StartRun
                 ->lockForUpdate()
                 ->get()
                 ->each(fn (QuizRun $previous) => $this->abandoner->handle($previous, $now));
+
+            // Re-read with a shared lock: starts don't block each other, while a publish /
+            // unpublish (which locks the row for update) can't change it mid-start.
+            $quiz = Quiz::query()->sharedLock()->findOrFail($quiz->id);
 
             if (! PlayAccess::canPlay($quiz, $user)) {
                 return null;

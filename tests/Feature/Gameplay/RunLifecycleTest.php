@@ -116,6 +116,17 @@ it('forbids anyone but the run’s owner', function () {
     expect(QuizRun::query()->find($runId)->answers()->count())->toBe(0);
 });
 
+// Ownership is checked before validation: a stranger gets 403 even with a malformed body.
+it('forbids a stranger before looking at the request body', function (string $mode) {
+    $quiz = $mode === 'strict' ? strictQuiz() : casualQuiz();
+    $runId = $this->actingAs(User::factory()->create())->postJson("/q/{$quiz->ulid}/runs")->json('run');
+    $endpoint = $mode === 'strict' ? 'answers' : 'submit';
+
+    $this->actingAs(User::factory()->create())
+        ->postJson("/runs/{$runId}/{$endpoint}", ['nonsense' => true])
+        ->assertForbidden();
+})->with(['strict', 'casual']);
+
 it('forbids a guest who lost their cookie from resuming the run (Q6)', function () {
     $quiz = strictQuiz();
     $this->withCredentials()->withCookie('guest_token', str_repeat('g', 40));

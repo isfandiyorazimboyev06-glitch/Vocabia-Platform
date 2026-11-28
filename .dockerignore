@@ -8,6 +8,14 @@ vendor
 public/hot
 public/storage
 public/build
+public/fonts-manifest.dev.json
+# Database dumps from `make prod-backup`: user data, never in an image.
+backups
+# Keys and credentials (as in .gitignore), and docs the app doesn't need.
+*.pem
+*.key
+auth.json
+docs
 storage/logs/*
 storage/framework/cache/data/*
 storage/framework/sessions/*

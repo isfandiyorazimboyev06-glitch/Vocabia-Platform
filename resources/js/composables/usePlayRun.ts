@@ -384,6 +384,14 @@ export function usePlayRun(options: {
         phase.value = 'loading';
         const response = await postJson<StartResponse>(
             startRoute(options.ulid()).url,
+            {},
+            {
+                // StartRun's per-player lock: another start (another tab, a double
+                // click) is still being set up.
+                messages: {
+                    409: 'This quiz is already starting in another tab or window. Try again in a moment.',
+                },
+            },
         );
 
         if (gen !== generation) {

@@ -164,6 +164,7 @@ defineExpose({ isDirty: computed(() => form.isDirty) });
             :mode="form.mode"
             :seconds="form.seconds_per_question"
             :questions="form.questions"
+            :saved="quiz !== undefined"
         />
 
         <div class="flex items-center gap-3">

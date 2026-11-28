@@ -6,7 +6,8 @@
 #   build  PHP + Node together: Composer installs without dev packages, then Vite builds
 #          the assets (Wayfinder's Vite plugin runs `php artisan wayfinder:generate`).
 #   app    PHP-FPM runtime: code, vendor/ and public/build only; opcache never re-checks
-#          files; runs as www-data. Also used by the scheduler.
+#          files; runs as www-data, which can write only storage/ and bootstrap/cache.
+#          Also used by the scheduler and for migrations.
 #   web    Caddy with the built public/ directory: HTTPS, static files, PHP via FastCGI.
 
 ARG PHP_VERSION=8.5
@@ -59,9 +60,12 @@ COPY docker/prod/php.ini "$PHP_INI_DIR/conf.d/zz-prod.ini"
 COPY docker/prod/php-fpm.conf /usr/local/etc/php-fpm.d/zz-prod.conf
 
 WORKDIR /var/www/html
-COPY --from=build --chown=www-data:www-data /app /var/www/html
+# The code belongs to root (PHP can't rewrite it); only the caches and logs are writable.
+COPY --from=build /app /var/www/html
 COPY docker/prod/entrypoint.sh /usr/local/bin/vocabia-entrypoint
-RUN chmod +x /usr/local/bin/vocabia-entrypoint
+RUN chmod +x /usr/local/bin/vocabia-entrypoint \
+ && chown root:root /var/www/html && chmod 755 /var/www/html \
+ && chown -R www-data:www-data storage bootstrap/cache
 
 USER www-data
 EXPOSE 9000

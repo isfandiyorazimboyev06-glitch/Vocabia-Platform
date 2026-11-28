@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Gameplay\Actions\AnswerStrictQuestion;
 use App\Modules\Gameplay\Enums\FailureReason;
 use App\Modules\Gameplay\Enums\RunStatus;
 use App\Modules\Gameplay\Models\QuizRun;
@@ -33,6 +34,23 @@ it('moves to the next question after a correct answer', function () {
         ->and($run->current_index)->toBe(1)
         ->and($run->reached)->toBe(1)
         ->and($run->current_issued_at->equalTo(now()))->toBeTrue();
+});
+
+// The next question's clock starts when it is issued, not when the answer arrived: time
+// spent waiting for the run lock or processing isn't charged to the player.
+it('starts the next question’s clock when it is issued', function () {
+    $arrived = now()->addMilliseconds(2000);
+    Carbon::setTestNow(now()->addMilliseconds(2400)); // processed 400 ms after arrival
+
+    app(AnswerStrictQuestion::class)->handle(
+        QuizRun::query()->find($this->runId),
+        1,
+        correctDisplayedIndex($this->runId),
+        null,
+        $arrived,
+    );
+
+    expect(QuizRun::query()->find($this->runId)->current_issued_at->equalTo(now()))->toBeTrue();
 });
 
 it('passes the run when every question is answered correctly', function () {
