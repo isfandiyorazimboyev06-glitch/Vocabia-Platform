@@ -10,19 +10,27 @@ auth.json
 .claude/settings.local.json
 
 # --- PHP / Laravel (merged with the starter kit's .gitignore in M0 Phase C) ---
+# The kit also ignores /CLAUDE.md, /.claude, /AGENTS.md etc. We deliberately do NOT:
+# CLAUDE.md and the shared .claude/ configuration are committed (M0 Phase D).
 /vendor
 /storage/*.key
 /storage/pail
+# Inertia DevTools request recordings (local environment only)
+/storage/inertia-devtools
 /public/hot
 /public/storage
 /public/build
+/public/fonts-manifest.dev.json
 /bootstrap/ssr
 .phpunit.result.cache
 .phpunit.cache
 /coverage
+.phpactor.json
 
 # --- Node / frontend ---
 /node_modules
+npm-debug.log
+yarn-error.log
 # Wayfinder output is generated inside the app container, never committed
 /resources/js/actions
 /resources/js/routes
@@ -35,6 +43,9 @@ auth.json
 .DS_Store
 Thumbs.db
 /.idea
+/.fleet
+/.nova
+/.zed
 /.vscode/*
 !/.vscode/extensions.json
 *.swp

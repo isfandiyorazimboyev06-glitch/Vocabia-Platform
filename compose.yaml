@@ -1,0 +1,80 @@
+# Local development stack (PRD §2): db, app, webserver. See docs/development/docker.md.
+# Every variable has a default, so the stack starts without a .env file.
+
+# A fixed project name gives predictable resource names (vocabia_pgdata, ...) that can't
+# collide with other projects' volumes.
+name: vocabia
+
+services:
+  db:
+    image: postgres:18-trixie
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-vocabia}
+      POSTGRES_USER: ${DB_USERNAME:-vocabia}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-vocabia}
+    volumes:
+      # PostgreSQL 18+ images keep data under /var/lib/postgresql/<major>/docker,
+      # so the volume mounts at the parent directory (not .../data as in older images).
+      - pgdata:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Loopback only. 5433 because 5432 is often taken by another local PostgreSQL.
+      - "127.0.0.1:${DB_FORWARD_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: ./docker/app
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
+    image: vocabia-app:dev
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    expose:
+      - "9000"  # php-fpm (reached by webserver)
+      - "5173"  # Vite dev server (`make dev`, reached through webserver)
+    depends_on:
+      db:
+        condition: service_healthy
+
+  webserver:
+    image: caddy:2.11
+    environment:
+      APP_HOST: ${APP_HOST:-localhost}
+      LAN_IP: ${LAN_IP:-}
+      # Caddy's {$VAR:default} only applies when VAR is unset, not when it's empty,
+      # so the fallback is computed here.
+      DEFAULT_SNI: ${LAN_IP:-localhost}
+    ports:
+      # Loopback by default. `make phone` sets WEB_BIND=0.0.0.0 to expose it to the LAN.
+      - "${WEB_BIND:-127.0.0.1}:80:80"
+      - "${WEB_BIND:-127.0.0.1}:443:443"
+      - "${WEB_BIND:-127.0.0.1}:5173:5173"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Same path as in `app`: php_fastcgi passes file paths to FPM, and Caddy needs
+      # public/ for static files. Read-only; mounting the project root (rather than
+      # ./public) avoids Docker creating a root-owned public/ before Laravel exists.
+      - ./:/var/www/html:ro
+      - caddy_data:/data  # local CA: deleting it means re-trusting it on every device
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

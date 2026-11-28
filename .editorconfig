@@ -11,7 +11,8 @@ trim_trailing_whitespace = true
 [*.md]
 trim_trailing_whitespace = false
 
-[*.{yml,yaml,json,vue,ts,js,css}]
+# Vue/TS/JS/CSS/JSON use 4 spaces, matching the starter kit's formatter (vite.config.ts `fmt`).
+[*.{yml,yaml}]
 indent_size = 2
 
 [{Makefile,*.mk}]

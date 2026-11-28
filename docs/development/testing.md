@@ -18,10 +18,23 @@ Concurrency tests, such as racing run starts or double vote toggles, depend on r
 locking, which SQLite cannot reproduce. These tests:
 
 - are tagged `->group('pgsql')`
-- are **excluded** from the default run
-- run against the Docker `db` service with `--group=pgsql`
+- are **excluded** from the default run (`<groups><exclude>` in `phpunit.xml`)
+- run with `make test-pgsql` against the `vocabia_testing` database in the Docker `db`
+  service, never against the dev database
 
-How the group is excluded by default, and the exact command, are set up in Phase C.
+`tests/Feature/Infrastructure/PostgresConnectionTest.php` checks that the group really
+runs on PostgreSQL.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `tests/Feature/<Module>/` | Feature tests per module (`RefreshDatabase` is applied automatically, see `tests/Pest.php`) |
+| `tests/Arch/ModulesTest.php` | Module boundaries plus Pest's `php` and `security` presets |
+| `tests/TestCase.php` | Base case. Calls `withoutVite()`, so tests never need a frontend build |
+
+Architecture tests aren't browser or unit tests. They read the code's structure and fail
+the build when a module crosses a boundary.
 
 ## Required coverage (PRD §12)
 
@@ -44,5 +57,15 @@ WASD and touch layouts, focus-loss detection, the countdown, confetti and sound
 
 ## Quality gate
 
-`make check` is the single command that must pass before every checkpoint commit and in
-CI (Q12). Phase C defines what it runs.
+`make check` is the single command that must pass before every commit and in CI (Q12).
+It runs `composer check`, in this order:
+
+1. `php artisan wayfinder:generate`: typed routes, needed by the TypeScript check
+2. Pint: PHP code style (`composer lint` fixes it)
+3. Larastan level 5: PHP static analysis
+4. `vp check`: frontend formatting and lint (`npm run check:fix` fixes it)
+5. `vue-tsc`: TypeScript and Vue type check
+6. Pest: the default suite (feature and architecture tests)
+
+CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the same
+`composer check`, plus the `pgsql` group against a PostgreSQL 18 service.

@@ -9,7 +9,7 @@ in the Creator Studio.
 ## Stack
 
 Laravel 13 · Inertia 3 · Vue 3 + TypeScript · Tailwind 4 · Wayfinder · PostgreSQL ·
-Pest · Docker Compose with Caddy. Sign-in is Google only.
+Pest · Docker Compose with Caddy · Vite+. Sign-in is Google only.
 
 ## Documentation
 
@@ -20,4 +20,18 @@ Pest · Docker Compose with Caddy. Sign-in is Google only.
 - [Testing](docs/development/testing.md)
 - [Sound slots](docs/product/sounds.md)
 
-Setup instructions are added in M0 Phase B.
+## Quick start
+
+Requires Docker with Compose v2 and GNU Make.
+
+```bash
+make build && make setup   # image, .env, dependencies, app key, migrations
+make dev                   # Vite + HMR (second terminal)
+make check                 # quality gate before every commit
+make help                  # all commands
+```
+
+The site runs at `https://localhost`. Trust the local certificate first; see
+[docker.md](docs/development/docker.md#trusting-the-local-certificate).
+
+Code is organised into modules; see [app/Modules/README.md](app/Modules/README.md).

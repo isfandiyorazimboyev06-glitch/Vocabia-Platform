@@ -27,9 +27,9 @@ Compose runs `db`, `app` and `webserver` (Caddy). The interface is English only 
   use Postgres-only column types or SQL functions.
 - **Tests:** Pest feature tests only, with no browser tests. See
   [`docs/development/testing.md`](docs/development/testing.md).
-- **Git:** create local commits only at agreed checkpoints. **Never push** without the
-  owner's explicit permission. Never rewrite history or overwrite existing repository
-  content.
+- **Git:** agents **never commit and never push**. The owner makes all commits and pushes.
+  At the end of a phase, report the changed files and, if useful, a suggested commit
+  message. Never rewrite history or overwrite existing repository content.
 - **Safety:** do not run destructive commands or delete user data.
 - **Secrets:** this repository is public. Never commit `.env`, keys or credentials.
 - Run `make check` before every checkpoint commit (available from Phase C onward).
@@ -59,8 +59,71 @@ Exit criteria:
 
 ## Architecture
 
-_Filled in during Phase C_ (module layout, conventions).
+A **modular monolith**. Read [`app/Modules/README.md`](app/Modules/README.md) before
+adding code.
+
+- Product code lives in `app/Modules/<Module>/` (Identity, Quizzes, Gameplay, Progress,
+  Voting, Discovery, Analytics). Each module has a `<Module>ServiceProvider` (registered
+  in `bootstrap/providers.php`) and a `routes.php`.
+- Module dependencies are one-way and enforced by `tests/Arch/ModulesTest.php`. From
+  another module, use only its Models, Enums and Actions. Writes go through the owning
+  module's Actions.
+- Inertia pages: `resources/js/pages/<module>/`. Tests: `tests/Feature/<Module>/`.
+  Migrations: central `database/migrations/`.
+- The User model is `App\Modules\Identity\Models\User` (PRD §4: `google_id`, `name`,
+  `email`, `avatar_url`; no password). `email` and `google_id` are hidden from
+  serialisation, and pages only ever receive `auth.user` = `id`, `name`, `avatar_url`.
+- Signed-in user: `$request->user()`. Guest: `CurrentGuestToken::handle($request)`
+  (Identity Action, null when signed in). It is set on every guest request by Identity's
+  `EnsureGuestToken` middleware (PRD §3, Q6).
+- Members-only routes use the `auth` middleware. Signed-out visitors are sent to
+  Google sign-in and come back afterwards.
+- Quizzes (M2): `Quiz` (numeric id internally, `ulid` in public URLs) and `Question`.
+  The lifecycle (draft → published ⇄ unpublished) changes only through Quizzes Actions
+  (`SaveDraft`, `PublishQuiz`, `UnpublishQuiz`, `DeleteDraft`, `DuplicateQuiz`).
+  `QuizPolicy` is registered by the Quizzes provider; other modules check abilities by
+  name through the Gate: `manage` = creator in any status (e.g. stats), `update` =
+  creator and draft.
+- **Public routes bind quizzes by ULID**: `{quiz:ulid}` (PRD §10), with a test that the
+  numeric id returns 404. Unlisted quizzes are protected only by their unguessable link.
+  Only creator-only `/studio` routes use the numeric `{quiz}`.
+- Generated Wayfinder files (`resources/js/{actions,routes,wayfinder}`) are git-ignored.
+  `make check` and `make dev` regenerate them.
 
 ## Commands
 
-_Filled in during Phases B–C_ (`make` targets, test commands).
+Everything runs in Docker through `make` (full list: `make help`; details in
+[`docs/development/docker.md`](docs/development/docker.md)).
+
+```bash
+make up / make down        # start / stop the stack (volumes are kept)
+make setup                 # first-time: .env (if missing), deps, app key, migrations
+make dev                   # Vite + HMR (foreground) → https://localhost
+make check                 # quality gate: Wayfinder, Pint, Larastan, vp check, vue-tsc, Pest
+make test                  # Pest on in-memory SQLite (pgsql group excluded)
+make test-pgsql            # Pest --group=pgsql on PostgreSQL (vocabia_testing)
+make migrate               # migrations on PostgreSQL
+make artisan cmd="..."     # also: make composer cmd="...", make npm cmd="..."
+```
+
+- Run Composer, npm and Artisan only inside the container (through `make`).
+- `make db-reset` is destructive. Agents must never run it.
+- `make check` = `composer check`. CI (`.github/workflows/ci.yml`) runs the same.
+
+## Claude Code setup (M0 Phase D)
+
+| Path | What it does |
+|---|---|
+| `.claude/settings.json` | Shared permissions. Safe `make`/read-only Git commands are allowed. Git writes, destructive DB/Docker commands, `sudo` and reading `.env` are denied. |
+| `.claude/hooks/guard-bash.sh` | Before every shell command: blocks Git writes (only read-only Git is allowed), destructive DB/Docker/`rm -r` operations, `.env` access, shell writes to owner-only files, and Composer/npm/PHP/Node on the host. |
+| `.claude/hooks/guard-files.sh` | Before Read/Edit/Write: blocks `.env*` (except `.env.example`). Also blocks edits to the PRD, `docs/decisions/`, the safeguards themselves, `vendor/`, `node_modules/`, generated Wayfinder files, lock files and `.git/`. |
+| `.claude/hooks/format.sh` | After each edit: formats the file in the `app` container (Pint for PHP, `vp fmt` for Vue/TS/CSS/JSON). |
+| `.claude/hooks/tests/run.sh` | `make hooks-test`: proves the guards allow safe commands and block dangerous ones. CI runs it too. |
+| `.claude/skills/` | `module-feature`, `portable-migration`, `feature-tests`, `phase-report` |
+| `.claude/agents/` | `prd-reviewer`, `architecture-reviewer` (read-only reviewers) |
+
+- When a hook blocks something, follow its message. **Never try to work around a
+  guard.** If a blocked action is genuinely needed, ask the owner.
+- The PRD, `docs/decisions/`, `.claude/settings.json` and `.claude/hooks/` are
+  owner-only. Propose changes; don't make them.
+- Personal overrides go in `.claude/settings.local.json` (git-ignored).

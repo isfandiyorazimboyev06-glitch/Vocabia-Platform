@@ -1,0 +1,31 @@
+# Local development webserver (Q9). Production deployment is not defined yet (PRD §2).
+#
+#   https://{APP_HOST}        Laravel: static files from public/, PHP via FastCGI to app:9000
+#   https://{LAN_IP}          the same site, for phone testing (`make phone` sets LAN_IP)
+#   https://{APP_HOST}:5173   Vite dev server + HMR websocket, proxied to app:5173
+#
+# All certificates come from Caddy's internal CA, which is kept in the `caddy_data` volume.
+{
+	# Issue every certificate from the local CA (never contact a public CA).
+	local_certs
+	# Don't try to install the root into this container's trust store.
+	skip_install_trust
+	# Phones connecting by IP send no SNI. Without this, Caddy (which only sees its
+	# container IP) could not choose the LAN-IP certificate.
+	# DEFAULT_SNI is LAN_IP, falling back to localhost; compose.yaml computes it.
+	default_sni {$DEFAULT_SNI}
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$APP_HOST:localhost} {$LAN_IP} {
+	root * /var/www/html/public
+	encode zstd gzip
+	php_fastcgi app:9000
+	file_server
+}
+
+https://{$APP_HOST:localhost}:5173 {
+	reverse_proxy app:5173
+}
