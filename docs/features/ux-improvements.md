@@ -11,7 +11,8 @@ or lifecycle rule changes.
    per-question timer, leaving the tab ends the run, what Strict / Casual mean, and the
    keys on desktop.
 3. **Search on phones:** its own full-width row under the top bar.
-4. **Avatar menu shortcuts:** "My plays" and "Creator Studio".
+4. **Avatar menu shortcuts:** "Explore" (added 2026-11-30 at the owner's request), "My plays"
+   and "Creator Studio".
 5. **Quiz editor guidance:** a live checklist of the publish requirements (5–15
    questions, mode, timer, each question complete with 4 different options and a
    correct one). The server's publish validation stays the authority.
